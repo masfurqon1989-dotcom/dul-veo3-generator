@@ -1,0 +1,279 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Clapperboard, 
+  Music, 
+  Copy, 
+  RefreshCw, 
+  Video, 
+  Aperture, 
+  Mic, 
+  Check, 
+  AlertCircle 
+} from 'lucide-react';
+
+const Veo3Generator = () => {
+  // State untuk komponen prompt
+  const [mainPrompt, setMainPrompt] = useState('');
+  const [style, setStyle] = useState('Cinematic');
+  const [camera, setCamera] = useState('Static');
+  const [lighting, setLighting] = useState('Natural');
+  const [audioPrompt, setAudioPrompt] = useState('');
+  const [negativePrompt, setNegativePrompt] = useState('');
+  const [aspectRatio, setAspectRatio] = useState('16:9');
+  const [duration, setDuration] = useState('5s');
+  
+  // State untuk hasil
+  const [finalResult, setFinalResult] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  // Generate Prompt secara Real-time
+  useEffect(() => {
+    generatePrompt();
+  }, [mainPrompt, style, camera, lighting, audioPrompt, negativePrompt, aspectRatio, duration]);
+
+  const generatePrompt = () => {
+    if (!mainPrompt.trim()) {
+      setFinalResult('Silakan isi deskripsi utama video...');
+      return;
+    }
+
+    // Struktur Prompt Veo3
+    // Format: [Deskripsi Utama], [Gaya Visual], [Kamera], [Pencahayaan]. Audio: [Suara]. --ar [Rasio] --dur [Durasi] --no [Negative]
+    
+    let parts = [];
+    
+    // 1. Core Visual
+    parts.push(mainPrompt.trim());
+    
+    // 2. Visual Style
+    if (style !== 'None') parts.push(`Style: ${style}`);
+    
+    // 3. Technical (Camera & Light)
+    parts.push(`Camera: ${camera}`);
+    parts.push(`Lighting: ${lighting}`);
+    
+    // 4. Audio (Penting untuk Veo3)
+    // Menambahkan prefix khusus agar model mengenali ini instruksi suara
+    const soundInstruction = audioPrompt.trim() ? `Audio: ${audioPrompt.trim()}` : 'Audio: Ambient sound matching the scene';
+    
+    // Construct Final String
+    let result = `${parts.join(', ')}. ${soundInstruction}.`;
+
+    // 5. Parameters
+    result += ` --ar ${aspectRatio}`;
+    result += ` --dur ${duration}`;
+    
+    if (negativePrompt.trim()) {
+      result += ` --no ${negativePrompt.trim()}`;
+    }
+
+    setFinalResult(result);
+  };
+
+  const handleCopy = () => {
+    if (!finalResult) return;
+    navigator.clipboard.writeText(finalResult);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const clearForm = () => {
+    setMainPrompt('');
+    setAudioPrompt('');
+    setNegativePrompt('');
+    setStyle('Cinematic');
+    setCamera('Static');
+  };
+
+  // Preset Data
+  const styles = [
+    'Cinematic', 'Photorealistic', 'Anime', '3D Render (Unreal Engine 5)', 
+    'Vintage Film (1980s)', 'Cyberpunk', 'Watercolor', 'Claymation', 'Drone Footage'
+  ];
+
+  const cameras = [
+    'Static', 'Slow Pan Right', 'Slow Pan Left', 'Zoom In', 'Zoom Out', 
+    'Drone Flyover', 'Handheld (Shaky)', 'Tracking Shot', 'FPV Drone'
+  ];
+
+  const lightings = [
+    'Natural', 'Golden Hour', 'Cinematic Lighting', 'Neon Lights', 
+    'Studio Lighting', 'Dark & Moody', 'Overcast', 'Bioluminescent'
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-slate-100 font-sans flex flex-col md:flex-row">
+      
+      {/* LEFT PANEL: INPUT FORM */}
+      <div className="w-full md:w-1/2 p-6 md:p-8 overflow-y-auto border-r border-slate-700">
+        <div className="flex items-center gap-3 mb-8">
+          <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-2 rounded-lg">
+            <Video size={24} className="text-white" />
+          </div>
+          <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+            Endul Veo3 Generator
+          </h1>
+        </div>
+
+        <div className="space-y-6">
+          
+          {/* Main Prompt */}
+          <div>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-300 mb-2">
+              <Clapperboard size={16} className="text-purple-400" />
+              Deskripsi Visual (Wajib)
+            </label>
+            <textarea
+              value={mainPrompt}
+              onChange={(e) => setMainPrompt(e.target.value)}
+              placeholder="Contoh: Seekor kucing astronot sedang melayang di stasiun luar angkasa, melihat ke arah bumi melalui jendela bulat..."
+              className="w-full h-32 bg-slate-800 border border-slate-600 rounded-xl p-4 text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all placeholder-slate-500"
+            />
+          </div>
+
+          {/* Audio Prompt (Focus Area) */}
+          <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+            <label className="flex items-center gap-2 text-sm font-semibold text-pink-300 mb-2">
+              <Music size={16} className="text-pink-400" />
+              Instruksi Suara / Audio (Veo3 Feature)
+            </label>
+            <input
+              type="text"
+              value={audioPrompt}
+              onChange={(e) => setAudioPrompt(e.target.value)}
+              placeholder="Contoh: Suara mesin pesawat berdengung halus, bip elektronik, napas pelan..."
+              className="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-sm focus:ring-2 focus:ring-pink-500 outline-none"
+            />
+            <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
+              <Mic size={10} /> Tips: Jelaskan detail suara latar (ambience) dan efek suara (SFX).
+            </p>
+          </div>
+
+          {/* Selectors Grid */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Gaya Visual</label>
+              <select 
+                value={style} 
+                onChange={(e) => setStyle(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-600 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-purple-500 outline-none"
+              >
+                {styles.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Pergerakan Kamera</label>
+              <select 
+                value={camera} 
+                onChange={(e) => setCamera(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-600 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-purple-500 outline-none"
+              >
+                {cameras.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Pencahayaan</label>
+              <select 
+                value={lighting} 
+                onChange={(e) => setLighting(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-600 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-purple-500 outline-none"
+              >
+                {lightings.map(l => <option key={l} value={l}>{l}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 mb-1">Rasio Aspek</label>
+              <select 
+                value={aspectRatio} 
+                onChange={(e) => setAspectRatio(e.target.value)}
+                className="w-full bg-slate-800 border border-slate-600 rounded-lg p-2.5 text-sm focus:ring-1 focus:ring-purple-500 outline-none"
+              >
+                <option value="16:9">16:9 (Landscape)</option>
+                <option value="9:16">9:16 (Vertical/TikTok)</option>
+                <option value="1:1">1:1 (Square)</option>
+                <option value="2.35:1">2.35:1 (Cinemascope)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Negative Prompt */}
+          <div>
+             <label className="flex items-center gap-2 text-xs font-semibold text-red-300 mb-2">
+              <AlertCircle size={12} className="text-red-400" />
+              Negative Prompt (Yang dihindari)
+            </label>
+            <input
+              type="text"
+              value={negativePrompt}
+              onChange={(e) => setNegativePrompt(e.target.value)}
+              placeholder="Contoh: blur, distorted, text, watermark, bad audio"
+              className="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-sm focus:ring-1 focus:ring-red-500 outline-none"
+            />
+          </div>
+
+          <button 
+            onClick={clearForm}
+            className="flex items-center gap-2 text-xs text-slate-500 hover:text-white transition-colors"
+          >
+            <RefreshCw size={12} /> Reset Formulir
+          </button>
+        </div>
+      </div>
+
+      {/* RIGHT PANEL: OUTPUT PREVIEW */}
+      <div className="w-full md:w-1/2 bg-slate-950 p-6 md:p-8 flex flex-col justify-center">
+        <div className="max-w-xl mx-auto w-full">
+          <h2 className="text-lg font-semibold text-slate-300 mb-4">Output Prompt Veo3</h2>
+          
+          <div className="relative group">
+            {/* The Prompt Box */}
+            <div className={`
+              w-full min-h-[200px] bg-gradient-to-br from-slate-900 to-slate-800 
+              border-2 ${copied ? 'border-green-500' : 'border-purple-500/50'} 
+              rounded-2xl p-6 shadow-2xl shadow-purple-900/20 transition-all duration-300
+            `}>
+              {mainPrompt ? (
+                <p className="font-mono text-lg leading-relaxed text-slate-200 whitespace-pre-wrap">
+                  {finalResult}
+                </p>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full text-slate-600 gap-3">
+                  <Aperture size={40} className="animate-spin-slow opacity-20" />
+                  <p>Mulai ketik deskripsi di panel kiri...</p>
+                </div>
+              )}
+            </div>
+
+            {/* Copy Button */}
+            <button
+              onClick={handleCopy}
+              disabled={!mainPrompt}
+              className={`
+                absolute top-4 right-4 p-2 rounded-lg transition-all duration-200
+                ${copied ? 'bg-green-500 text-white' : 'bg-slate-700 text-slate-300 hover:bg-purple-600 hover:text-white'}
+                ${!mainPrompt && 'opacity-0 cursor-default'}
+              `}
+              title="Copy to Clipboard"
+            >
+              {copied ? <Check size={20} /> : <Copy size={20} />}
+            </button>
+          </div>
+
+          {/* Helper Text */}
+          <div className="mt-6 grid grid-cols-2 gap-4 text-xs text-slate-500">
+            <div className="bg-slate-900 p-3 rounded-lg border border-slate-800">
+              <span className="block font-bold text-slate-300 mb-1">Struktur</span>
+              Menggabungkan Visual + Teknis + Audio untuk hasil video yang koheren.
+            </div>
+            <div className="bg-slate-900 p-3 rounded-lg border border-slate-800">
+              <span className="block font-bold text-slate-300 mb-1">Tips Audio</span>
+              Veo3 merespons baik deskripsi suara spesifik seperti "crackling fire" atau "distant thunder".
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Veo3Generator;
